@@ -1,0 +1,134 @@
+# ============================================================
+# NODE / DEPENDENCIES
+# ============================================================
+
+# Jangan upload dependency hasil npm install
+node_modules/
+
+# Package manager cache
+.npm/
+.pnpm-store/
+.yarn/
+
+
+# ============================================================
+# BUILD OUTPUT
+# ============================================================
+
+# Vite build output
+dist/
+
+# General build output
+build/
+
+# Vite cache
+.vite/
+
+
+# ============================================================
+# ENVIRONMENT FILES
+# ============================================================
+
+# Jangan upload konfigurasi rahasia
+.env
+.env.*
+!.env.example
+
+
+# ============================================================
+# LOG FILES
+# ============================================================
+
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+
+# ============================================================
+# TYPESCRIPT
+# ============================================================
+
+*.tsbuildinfo
+
+
+# ============================================================
+# IDE / EDITOR
+# ============================================================
+
+# VS Code
+.vscode/
+
+# JetBrains
+.idea/
+
+# Android Studio
+*.iml
+.android/
+.idea/
+
+
+# ============================================================
+# OPERATING SYSTEM
+# ============================================================
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
+
+
+# ============================================================
+# CAPACITOR ANDROID
+# ============================================================
+
+# Gradle cache
+.gradle/
+
+# Android build output
+android/.gradle/
+android/build/
+android/app/build/
+
+# Local Android SDK path
+android/local.properties
+
+# Generated APK / AAB
+*.apk
+*.aab
+
+
+# ============================================================
+# CAPACITOR IOS (JIKA NANTI DIPAKAI)
+# ============================================================
+
+ios/App/Pods/
+ios/App/build/
+ios/Pods/
+
+
+# ============================================================
+# ELECTRON (JIKA DIPAKAI)
+# ============================================================
+
+# Electron build
+release/
+out/
+
+# Installer hasil build
+*.exe
+*.msi
+*.dmg
+
+
+# ============================================================
+# TEMPORARY FILES
+# ============================================================
+
+*.tmp
+*.temp
+*.bak
+*.swp
