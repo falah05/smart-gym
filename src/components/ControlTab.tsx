@@ -51,6 +51,10 @@ export function ControlTab({
 }: ControlTabProps) {
   return (
     <div className="control-tab">
+      <p className="control-tab__info-banner">
+        <Icon name="info-circle" /> Semua pengaturan pada tab Control (Jenis Latihan, Beban, dan Target Otomatis) berlaku untuk <strong>1x sesi latihan.</strong>{' '}Sesuaikan ulang ketika memulai latihan baru.
+      </p>
+
       {isWorkoutActive && (
         <p className="control-tab__locked-banner">
           <Icon name="lock-fill" /> Latihan sedang berlangsung — semua kontrol

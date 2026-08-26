@@ -91,13 +91,6 @@ export function DeviceConnectCard({
             </div>
           </div>
 
-          <p className="device-card__debug">
-            <Icon name="activity" /> Sensor mentah: {liveData.rawChannel}{' '}
-            <span className="device-card__debug-hint">
-              (berubah saat ditarik? kalau tidak, cek koneksi/posisi alat)
-            </span>
-          </p>
-
           <button className="btn-link btn-link--danger" disabled={locked} onClick={onDisconnect}>
             <Icon name="bluetooth-slash" /> Putuskan Koneksi
           </button>

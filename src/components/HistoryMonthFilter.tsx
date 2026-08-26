@@ -24,7 +24,7 @@ export function HistoryMonthFilter({month, year, availableYears, onMonthChange, 
   return (
     <div className="history-filter">
       <div className="history-filter__mode">
-        <button type="button" className={`history-filter__mode-btn ${viewMode === 'month'? 'history-filter__mode-btn-active' : ''} `} onClick={() => onViewModeChange('month')}>
+        <button type="button" className={`history-filter__mode-btn ${viewMode === 'month' ? 'history-filter__mode-btn--active' : ''}`} onClick={() => onViewModeChange('month')}>
           Bulanan
         </button>
         <button type="button" className={`history-filter__mode-btn ${viewMode === 'week' ? 'history-filter__mode-btn--active' : ''}`} onClick={() => onViewModeChange('week')}>

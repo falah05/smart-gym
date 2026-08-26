@@ -93,8 +93,14 @@ export default function App() {
       recordRepTimestamps(delta);
       prevRepsARef.current = reps;
     }
+    // Sengaja TIDAK menyertakan isWorkoutActive di sini — begitu flag ini
+    // berubah false->true saat sesi baru mulai, efek ini bisa langsung
+    // ke-trigger memakai deviceA.liveData.reps yang MASIH data basi dari
+    // sesi sebelumnya (notifikasi BLE segar belum sempat masuk), bikin
+    // fantom kalori/beban muncul di awal sesi baru. Cukup jalan saat
+    // reps itu sendiri benar-benar berubah.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deviceA.liveData.reps, isWorkoutActive, connectedA, beban]);
+  }, [deviceA.liveData.reps, connectedA, beban]);
 
   useEffect(() => {
     if (!isWorkoutActive) return;
@@ -106,7 +112,7 @@ export default function App() {
       prevRepsBRef.current = reps;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deviceB.liveData.reps, isWorkoutActive, connectedB, beban]);
+  }, [deviceB.liveData.reps, connectedB, beban]);
 
   useEffect(() => {
     if (!isWorkoutActive) return;
@@ -120,7 +126,8 @@ export default function App() {
       setTotalDistanceMeter(prev => prev + channelDistance);
       prevRepsAForDistanceRef.current = currentReps;
     }
-  },[deviceA.liveData.reps, isWorkoutActive]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[deviceA.liveData.reps]);
 
   useEffect(() => {
     if (!isWorkoutActive) return;
@@ -134,7 +141,8 @@ export default function App() {
       setTotalDistanceMeter(prev => prev + channelDistance);
       prevRepsBForDistanceRef.current = currentReps;
     }
-  },[deviceB.liveData.reps, isWorkoutActive]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[deviceB.liveData.reps]);
 
   const handleBebanChange = async (value: number) => {
     setBeban(value);
@@ -150,7 +158,8 @@ export default function App() {
   };
 
   const totalReps =
-    (connectedA ? deviceA.liveData.reps : 0) + (connectedB ? deviceB.liveData.reps : 0);
+    (connectedA ? deviceA.liveData.reps : prevRepsARef.current) +
+    (connectedB ? deviceB.liveData.reps : prevRepsBRef.current);
   // const totalLengthM = totalReps * STROKE_LENGTH_METERS;
   const totalLengthM = totalDistanceMeter;
   const caloriesBurned = estimateCalories(accumulatedWorkKg);
@@ -204,27 +213,31 @@ export default function App() {
     isFinishingRef.current = true;
 
     try {
+      const finalTotalReps = prevRepsARef.current + prevRepsBRef.current;
+      const finalWorkKg = accumulatedWorkKg;
+      const finalCalories = estimateCalories(finalWorkKg);
+      const finalLengthM = totalDistanceMeter;
+      const finalRepTimestamps = [...repTimestampsRef.current];
       const deviceNames: string[] = [];
-      let finalTotalReps = 0;
       let maxElapsed = 0;
 
       if (connectedA) {
         deviceNames.push('Alat 1 (REALTEK-543D)');
         const finalA = await deviceA.finishWorkout();
-        finalTotalReps += finalA.reps;
         maxElapsed = Math.max(maxElapsed, finalA.elapsedSeconds);
       }
       if (connectedB) {
         deviceNames.push('Alat 2 (REALTEK-C904)');
         const finalB = await deviceB.finishWorkout();
-        finalTotalReps += finalB.reps;
         maxElapsed = Math.max(maxElapsed, finalB.elapsedSeconds);
       }
 
-      const finalWorkKg = accumulatedWorkKg;
-      const finalCalories = estimateCalories(finalWorkKg);
-      const finalLengthM = totalDistanceMeter;
-      const finalRepTimestamps = [...repTimestampsRef.current];
+      // PAKAI ref yang sudah terbukti "disconnect-proof" (sama seperti yang
+      // dipakai tracking kalori/beban), BUKAN totalReps hasil finishWorkout()
+      // yang cuma dihitung kalau device kebetulan connectedA/B PERSIS di
+      // momen tombol ini diklik. Kalau device sempat kedip disconnect saat
+      // itu, repetisi yang sudah terkonfirmasi sebelumnya bisa hilang total
+      // dari riwayat tersimpan tanpa ini.
 
       setIsWorkoutActive(false);
       prevRepsARef.current = 0;
@@ -288,7 +301,7 @@ export default function App() {
       handleFinishWorkout(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [metrics.totalReps, metrics.elapsedSeconds, targetReps, targetMinutes, isWorkoutActive]);
+  }, [metrics.totalReps, metrics.elapsedSeconds, targetReps, targetMinutes,]);
 
   const handleClearHistory = async () => {
     if (!auth.currentUser) return;
@@ -342,7 +355,7 @@ export default function App() {
       <header className="app__header">
         <div className="app__title-row">
           <h1>
-            <Icon name="activity" /> Fit Pump Bot
+            <Icon name="activity" /> Smart Gym
           </h1>
           <div className="app__user-badge">
             <Icon name="person-circle" />

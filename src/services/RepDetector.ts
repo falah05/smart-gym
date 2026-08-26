@@ -122,386 +122,6 @@
 //   }
 // }
 
-
-export class ReppDetector {
-
-  private baseline:number|null = null;
-
-  private state:
-  'idle' |
-  'pulling' |
-  'returning' |
-  'confirming'
-  = 'idle';
-
-
-  private startPosition = 0;
-
-  private direction:1|-1 = 1;
-
-  private peak = 0;
-
-  private confirmStart = 0;
-
-  private lastRep = 0;
-
-
-  // Anti noise
-  private pullSamples = 0;
-
-
-  constructor(
-
-    // minimal perubahan untuk mulai dianggap tarikan
-    private startThreshold = 80,
-
-    // minimal perubahan total dianggap rep
-    private minimumPeak = 120,
-
-    // jarak kembali ke posisi awal
-    private returnThreshold = 45,
-
-    // waktu sensor harus stabil sebelum selesai
-    private confirmTime = 300,
-
-    // jeda antar rep
-    private cooldown = 700,
-
-    // jumlah sample berturut-turut sebelum pulling
-    private minimumPullSamples = 3
-
-  ){}
-
-
-
-  feed(value:number):boolean {
-
-
-    const now = Date.now();
-
-
-    const diff =
-      this.baseline !== null
-      ? value - this.baseline
-      : 0;
-
-
-
-    console.log({
-
-      state:this.state,
-
-      value,
-
-      baseline:this.baseline,
-
-      peak:this.peak,
-
-      diff
-
-    });
-
-
-
-    /*
-    ==========================
-       INITIAL SENSOR
-    ==========================
-    */
-
-
-    if(this.baseline===null){
-
-      this.baseline=value;
-
-      return false;
-    }
-
-
-
-
-
-    /*
-    ==========================
-          CONFIRMING
-    ==========================
-    */
-
-
-    if(this.state==="confirming"){
-
-
-
-      const distance =
-        Math.abs(
-          value-this.startPosition
-        );
-
-
-
-      // sensor benar-benar kembali
-      if(distance <= this.returnThreshold){
-
-
-
-        if(now-this.confirmStart >= this.confirmTime){
-
-
-          this.state="idle";
-
-          this.peak=0;
-
-          this.lastRep=now;
-
-
-          console.log(
-            "REP DETECTED",
-            this.peak
-          );
-
-
-          return true;
-
-        }
-
-
-      }
-      else {
-
-
-        /*
-        Jika ada tarikan baru ketika confirming,
-        jangan reset baseline.
-        Batalkan proses confirm.
-        */
-
-        if(Math.abs(
-          value-this.baseline
-        ) >= this.startThreshold){
-
-
-          this.state="pulling";
-
-          this.startPosition=this.baseline;
-
-          this.direction =
-            diff>0 ? 1:-1;
-
-
-          this.peak=Math.abs(diff);
-
-          this.pullSamples=0;
-
-        }
-
-
-      }
-
-
-      return false;
-
-    }
-
-
-
-
-
-
-
-    /*
-    ==========================
-             IDLE
-    ==========================
-    */
-
-
-    if(this.state==="idle"){
-
-
-
-      if(
-        now-this.lastRep
-        <
-        this.cooldown
-      ){
-
-        return false;
-
-      }
-
-
-
-
-      const absDiff =
-        Math.abs(diff);
-
-
-
-      /*
-       Filter spike:
-       harus muncul beberapa sample
-      */
-
-
-      if(absDiff >= this.startThreshold){
-
-
-        this.pullSamples++;
-
-
-
-        if(
-          this.pullSamples
-          >=
-          this.minimumPullSamples
-        ){
-
-
-
-          this.state="pulling";
-
-
-          this.startPosition =
-            this.baseline;
-
-
-
-          this.direction =
-            diff>0 ? 1:-1;
-
-
-
-          this.peak =
-            absDiff;
-
-
-
-          this.pullSamples=0;
-
-
-        }
-
-
-      }
-      else {
-
-
-        this.pullSamples=0;
-
-      }
-
-
-
-      return false;
-
-    }
-
-
-
-
-
-
-
-    /*
-    ==========================
-           PULLING
-    ==========================
-    */
-
-
-    if(this.state==="pulling"){
-
-
-
-      const delta =
-        this.direction *
-        (
-          value -
-          this.startPosition
-        );
-
-
-
-      this.peak =
-        Math.max(
-          this.peak,
-          Math.abs(delta)
-        );
-
-
-
-      /*
-       Pastikan bukan spike sekali
-      */
-
-
-      if(
-        this.peak >=
-        this.minimumPeak
-      ){
-
-
-        this.state="returning";
-
-
-      }
-
-
-
-      return false;
-
-    }
-
-
-
-
-
-
-
-    /*
-    ==========================
-          RETURNING
-    ==========================
-    */
-
-
-    if(this.state==="returning"){
-
-
-
-      const distance =
-        Math.abs(
-          value -
-          this.startPosition
-        );
-
-
-
-
-      if(
-        distance <=
-        this.returnThreshold
-      ){
-
-        this.state="confirming";
-        this.confirmStart=now;
-      }
-
-      return false;
-    }
-
-    return false;
-  }
-
-  reset(){
-    this.baseline=null;
-    this.state="idle";
-    this.peak=0;
-    this.pullSamples=0;
-    this.lastRep=0;
-  }
-}
-
 export class RepDetector {
   private baseline:number|null = null;
   private state: 'idle' | 'pulling' | 'returning' | 'confirming' = 'idle';
@@ -513,14 +133,22 @@ export class RepDetector {
   private strokeStartChannel = 0;
   private strokePeakChannel = 0;
   private pullSamples = 0;
+  private lastPullDirection: 1 | -1 | 0 = 0;
+  private readonly settleLockMs = 7000;
+  private readonly oppositeMultiplier = 2.2;
+  private warmupUntil = 0;
+  private readonly warmupMs = 1000;
+  private pullStartTime = 0;
+  private readonly maxPullDurationMs = 2500;
 
   constructor(
-    private startThreshold = 80,
-    private minimumPeak = 120,
+    private startThreshold = 70,
+    private minimumPeak = 75,
+    private fallRatio = 0.6,
     private returnThreshold = 45,
     private confirmTime = 300,
     private cooldown = 700,
-    private minimumPullSamples = 3
+    private minimumPullSamples = 2
   ){}
 
   feed(value:number):boolean {
@@ -538,6 +166,7 @@ export class RepDetector {
     // INITIAL SENSOR
     if(this.baseline === null){
       this.baseline=value;
+      this.warmupUntil = now + this.warmupMs;
       return false;
     }
 
@@ -550,6 +179,8 @@ export class RepDetector {
           this.state = "idle";
           this.peak = 0;
           this.lastRep = now;
+          this.baseline = value;
+          this.lastPullDirection = this.direction;
 
           console.log("REP DETECTED", this.getStrokeChannel(), "channel");
 
@@ -562,11 +193,9 @@ export class RepDetector {
           this.startPosition = this.baseline;
           this.direction = diff>0 ? 1:-1;
           this.peak = Math.abs(diff);
-
-          // reset tracking tarikan baru
+          this.pullStartTime = now;
           this.strokeStartChannel = this.baseline;
           this.strokePeakChannel = value;
-
           this.pullSamples=0;
         }
       }
@@ -579,21 +208,33 @@ export class RepDetector {
         return false;
       }
 
-      const absDiff = Math.abs(diff);
+      if(now < this.warmupUntil){
+        this.baseline = value;
+        this.pullSamples = 0;
+        return false;
+      }
 
-      if(absDiff >= this.startThreshold){
+      const absDiff = Math.abs(diff);
+      const direction: 1 | -1 = diff > 0 ? 1 : -1;
+
+      const withinSettleLock = now - this.lastRep < this.settleLockMs;
+      const isOppositeDuringSettle =
+        withinSettleLock && this.lastPullDirection !== 0 && direction !== this.lastPullDirection;
+      const effectiveStartThreshold = isOppositeDuringSettle
+        ? this.startThreshold * this.oppositeMultiplier
+        : this.startThreshold;
+
+      if(absDiff >= effectiveStartThreshold){
         this.pullSamples++;
 
         if(this.pullSamples >= this.minimumPullSamples){
           this.state="pulling";
           this.startPosition = this.baseline;
-          this.direction = diff > 0 ? 1: -1;
+          this.direction = direction;
           this.peak = absDiff;
-
-          // Kalkulasi Panjang Tarikan
+          this.pullStartTime = now;
           this.strokeStartChannel = this.baseline;
           this.strokePeakChannel = value;
-
           this.pullSamples = 0;
         }
       }
@@ -607,19 +248,27 @@ export class RepDetector {
     // PULLING
     if(this.state === "pulling"){
       const delta = this.direction * (value - this.startPosition);
+      const absDelta = Math.abs(delta);
 
-      this.peak = Math.max(this.peak, Math.abs(delta));
+      this.peak = Math.max(this.peak, absDelta);
 
-      // Menyimpan Nilai Channel Tertinggi
-      if(this.direction === 1){
+      if(this.direction === 1) {
         this.strokePeakChannel = Math.max(this.strokePeakChannel, value);
       }
-      else{
+      else {
         this.strokePeakChannel = Math.min(this.strokePeakChannel, value);
       }
 
-      if(this.peak >= this.minimumPeak){
+      const hasReachedMinimum = this.peak >= this.minimumPeak;
+      const isFalling = absDelta <= this.peak * this.fallRatio;
+
+      if(hasReachedMinimum && isFalling) {
         this.state = "returning";
+      } else if (
+        Math.abs(value - this.startPosition) <= this.returnThreshold || now - this.pullStartTime > this.maxPullDurationMs
+      ){
+        this.state = "idle";
+        this.pullSamples = 0;
       }
 
       return false;
@@ -640,7 +289,6 @@ export class RepDetector {
     return false;
   }
 
-  // Menghitung Total Channel dalam 1 Tarikan
   getStrokeChannel(){
     return Math.abs(this.strokePeakChannel - this.strokeStartChannel);
   }
@@ -653,5 +301,8 @@ export class RepDetector {
     this.lastRep = 0;
     this.strokeStartChannel = 0;
     this.strokePeakChannel = 0;
+    this.lastPullDirection = 0;
+    this.warmupUntil = 0;
+    this.pullStartTime = 0;
   }
 }

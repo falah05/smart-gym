@@ -63,9 +63,9 @@ export class CapacitorBluetoothService implements IBleService {
   private repDetector = new RepDetector();
   private reps = 0;
   private rawChannel = 0;
-  private maxPullDelta = 0;
-  private pullStartChannel = 0;
-  private lastDistance = 0;
+  // private maxPullDelta = 0;
+  // private pullStartChannel = 0;
+  // private lastDistance = 0;
   private instantSpeedMps = 0;
   private lastSample: { value: number; time: number } | null = null;
   private sessionStart: number | null = null;
@@ -337,6 +337,9 @@ export class CapacitorBluetoothService implements IBleService {
     };
 
     this.sessionStart = null;
+    this.reps = 0;
+    this.repDetector.reset();
+    this.emitLiveData();
     return finalData;
   }
 }

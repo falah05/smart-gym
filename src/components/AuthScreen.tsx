@@ -63,10 +63,10 @@ export function AuthScreen({ onLogin, onSignup }: AuthScreenProps) {
       <div className="auth-card">
         <div className="auth-card__brand">
           <Icon name="activity" />
-          <h1>Fit Pump Bot</h1>
+          <h1>Smart Gym</h1>
         </div>
         <p className="auth-card__subtitle">
-          {mode === 'login' ? 'Masuk ke akun kamu' : 'Buat akun baru'}
+          {mode === 'login' ? 'Masuk ke akun Anda' : 'Buat akun baru'}
         </p>
 
         <div className="auth-card__tabs">
@@ -95,7 +95,7 @@ export function AuthScreen({ onLogin, onSignup }: AuthScreenProps) {
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Nama lengkap kamu"
+                  placeholder="Nama lengkap Anda"
                   required
                 />
               </label>
@@ -107,7 +107,7 @@ export function AuthScreen({ onLogin, onSignup }: AuthScreenProps) {
                   max={120}
                   value={age}
                   onChange={(e) => setAge(e.target.value)}
-                  placeholder="Umur kamu"
+                  placeholder="Umur Anda"
                   required
                 />
               </label>
@@ -160,11 +160,6 @@ export function AuthScreen({ onLogin, onSignup }: AuthScreenProps) {
             {submitting ? 'Memproses...' : mode === 'login' ? 'Masuk' : 'Daftar'}
           </button>
         </form>
-
-        <p className="auth-card__note">
-          <Icon name="shield-lock" /> Akun disimpan lokal di device ini saja (tidak ada
-          cloud/server) — cocok untuk berbagi 1 device antar anggota keluarga/teman.
-        </p>
       </div>
     </div>
   );

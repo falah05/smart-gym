@@ -345,6 +345,9 @@ export class WebBluetoothService implements IBleService {
     };
 
     this.sessionStart = null;
+    this.reps = 0;
+    this.repDetector.reset();
+    this.emitLiveData();
     return finalData;
   }
 }
